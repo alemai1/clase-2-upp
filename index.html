@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clase Interactiva: Lesiones por Presión y Curaciones</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap');
+    
+    :root {
+      --primary: #005A9C; 
+      --secondary: #00897B; 
+      --bg: #F0F4F8; 
+      --text: #2C3E50;
+      --white: #FFFFFF;
+      --danger: #D32F2F;
+      --success: #388E3C;
+      --warning: #F57C00;
+    }
+
+    * { box-sizing: border-box; font-family: 'Nunito', sans-serif; }
+    body, html { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background-color: var(--bg); color: var(--text); }
+    
+    #presentation-container { width: 100%; height: 100%; display: flex; flex-direction: column; position: relative; }
+    #progress-bar { height: 8px; background-color: var(--secondary); width: 0%; transition: width 0.3s ease; }
+    
+    #slide-area { flex: 1; display: flex; justify-content: center; align-items: center; padding: 2rem; position: relative; }
+
+    .slide {
+      background: var(--white); 
+      width: 96%; 
+      max-width: 1500px; 
+      height: 88%; 
+      border-radius: 20px; 
+      box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+      padding: 3.5rem 4rem; 
+      display: none; 
+      flex-direction: column; 
+      opacity: 0;
+      transform: translateY(20px); 
+      transition: all 0.4s ease; 
+      overflow-y: auto;
+    }
+    .slide.active { display: flex; opacity: 1; transform: translateY(0); }
+
+    h1 { font-size: 5rem; color: var(--primary); margin-bottom: 1rem; text-align: center; line-height: 1.1; }
+    h2 { font-size: 3.8rem; color: var(--primary); margin-top: 0; border-bottom: 4px solid var(--bg); padding-bottom: 10px; margin-bottom: 25px; }
+    
+    p, li { font-size: 2.4rem; line-height: 1.4; margin-bottom: 15px; }
+    ul, ol { margin-left: 2.5rem; margin-top: 0; margin-bottom: 0;}
+    li { margin-bottom: 15px; } 
+    strong { color: var(--primary); }
+
+    .subtitulo { font-size: 3rem; font-weight: 800; color: var(--secondary); margin-bottom: 15px; display: block; border-bottom: 2px solid var(--secondary); padding-bottom:5px;}
+
+    .split { display: flex; gap: 4rem; height: 100%; align-items: flex-start; } 
+    .split > div { flex: 1; display: flex; flex-direction: column; } 
+    
+    /* CORRECCIÓN IMÁGENES: Ahora la columna de la imagen ocupa todo el alto y la imagen se expande */
+    .split-img { display: flex; gap: 4rem; height: 100%; align-items: stretch; } /* stretch para que ambas columnas tengan el mismo alto */
+    .split-img > div:first-child { flex: 1.2; display: flex; flex-direction: column; justify-content: center; } /* Texto centrado verticalmente */
+    .split-img > div:last-child { flex: 1; display: flex; flex-direction: column; } /* Contenedor de la imagen */
+    
+    .img-container { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+    /* La imagen ahora se ajusta maravillosamente usando cover o contain inteligente */
+    .img-container img { 
+      width: 100%; 
+      height: 100%; 
+      max-height: 65vh; 
+      object-fit: cover; /* Cambiado a cover para que llene el cuadro sin verse chiquita */
+      border-radius: 15px; 
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15); 
+      border: 4px solid var(--bg); 
+    }
+    /* Excepción para cuando queremos ver la anatomía entera sin cortes */
+    .img-contain img { object-fit: contain; background-color: var(--white); }
+
+    .img-placeholder { width:100%; height:100%; min-height:400px; background:#e0e0e0; display:flex; align-items:center; justify-content:center; border-radius:15px; color:#757575; font-size:2.2rem; font-weight:bold; border: 4px dashed #bdbdbd; text-align:center; padding:20px;}
+
+    .btn-nav {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      background: var(--primary); color: var(--white); border: none;
+      border-radius: 50%; width: 70px; height: 70px; font-size: 30px;
+      cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.3); transition: 0.2s; z-index: 10;
+    }
+    .btn-nav:hover { background: var(--secondary); transform: translateY(-50%) scale(1.1); }
+    #prev-btn { left: 20px; }
+    #next-btn { right: 20px; }
+
+    .quiz-options { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 1.5rem; }
+    .quiz-btn {
+      background: var(--bg); border: 3px solid var(--primary); color: var(--primary);
+      padding: 18px; font-size: 2.2rem; border-radius: 15px; cursor: pointer;
+      font-weight: 700; transition: 0.2s; text-align: left;
+    }
+    .quiz-btn:hover { background: var(--primary); color: var(--white); }
+    .quiz-btn.correct { background: var(--success); color: white; border-color: var(--success); }
+    .quiz-btn.wrong { background: var(--danger); color: white; border-color: var(--danger); }
+    .feedback { font-size: 2.6rem; font-weight: bold; margin-top: 15px; text-align: center; min-height: 40px; color: var(--primary); }
+
+    .cards-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 30px; margin-top: 2rem; height: 100%; }
+    .flip-card { background-color: transparent; height: 350px; perspective: 1000px; cursor: pointer; }
+    .flip-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+    .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+    .flip-card-front, .flip-card-back {
+      position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 25px;
+      border-radius: 20px; box-shadow: 0 8px 16px rgba(0,0,0,0.15); text-align: center; 
+    }
+    .flip-card-front { background-color: var(--primary); color: white; }
+    .flip-card-front h3 { font-size: 2.8rem; margin: 0; }
+    .flip-card-back { background-color: var(--secondary); color: white; transform: rotateY(180deg); }
+    .flip-card-back h3 { font-size: 2.8rem; margin-bottom: 10px; margin-top:0; }
+    .flip-card-back p { font-size: 2.2rem; margin: 0; line-height: 1.4; } 
+
+    .braden-container { display: flex; flex-direction: column; gap: 15px; margin-bottom: 15px; }
+    .braden-row { display: flex; align-items: center; background: #f5f5f5; padding: 12px 20px; border-radius: 12px; border-left: 8px solid var(--primary); gap: 20px;}
+    .braden-row p { margin: 0; font-weight: bold; font-size: 2.2rem; color: var(--primary); min-width: 250px; }
+    .braden-btns { display: flex; flex: 1; gap: 10px; }
+    .b-btn { flex: 1; padding: 10px 10px; font-size: 1.8rem; border: 2px solid var(--primary); background: white; border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--text); transition:0.2s;}
+    .b-btn:hover { background: #e3f2fd; }
+    .b-btn.active { background: var(--primary); color: white; }
+    #braden-result { font-size: 3rem; text-align: center; font-weight: bold; padding: 15px; border-radius: 15px; color: white; background: #9e9e9e; transition: 0.3s; margin-top: 15px;}
+
+    #counter { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); font-size: 2.2rem; font-weight: bold; color: var(--text); background: rgba(255,255,255,0.85); padding: 5px 20px; border-radius: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);}
+    
+    .box-info { background: #E3F2FD; padding: 25px; border-radius: 15px; border: 2px solid var(--primary); margin-top:15px; }
+  </style>
+</head>
+<body>
+
+  <div id="presentation-container">
+    <div id="progress-bar"></div>
+    <button id="prev-btn" class="btn-nav" onclick="prevSlide()">❮</button>
+    <button id="next-btn" class="btn-nav" onclick="nextSlide()">❯</button>
+    
+    <div id="slide-area"></div>
+    
+    <div id="counter">1 / 46</div>
+  </div>
+
+  <script>
+    function safeImg(src, alt, contain = false) {
+      const cls = contain ? 'img-container img-contain' : 'img-container';
+      return `<div class="${cls}"><img src="${src}" alt="${alt}" onerror="this.outerHTML='<div class=\\'img-placeholder\\'>Guarda tu imagen como:<br>${src}</div>'"></div>`;
+    }
+    
+    function safeVid(src) {
+      return `<video width="100%" height="80%" controls style="border-radius:15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); background:black;">
+                <source src="${src}" type="video/mp4">
+                <div class='img-placeholder'>Guarda tu video como:<br>${src}</div>
+              </video>`;
+    }
+
+    const slidesData = [
+      // INTRODUCCIÓN
+      { type: 'split-img', title: "Lesiones por Presión y Curaciones", content: "<br><h1 style='text-align:left; color:#005A9C;'>Práctica de Enfermería Basada en Evidencia</h1><p style='font-size:3.5rem; font-weight:bold; color:#00897B; margin-top:30px;'>Lic. Alejandra Ortiz</p><p>Actualización Clínica 2025</p>", image: "img/portada.png" },
+      { type: 'standard', title: "🎯 Objetivos de la Clase", content: "<ul><li>Comprender la fisiopatología de las heridas crónicas.</li><li>Identificar y clasificar correctamente las lesiones según NPIAP.</li><li>Aplicar calculadoras de riesgo: Braden y Norton.</li><li>Aplicar los principios avanzados de curación en ambiente húmedo (TIME).</li><li>Diferenciar y ejecutar técnicas limpias vs. estériles.</li></ul>" },
+      { type: 'flip', title: "🧠 Rompehielo: ¿Mito o Verdad?", cards: [
+        { front: "¿Usar un guante inflado con agua ayuda al talón?", backTitulo: "FALSO ❌", backTexto: "Aumenta la presión focal y genera humedad térmica. Deben usarse taloneras flotantes." },
+        { front: "¿Masajear las zonas rojas previene que se abra la piel?", backTitulo: "FALSO ❌", backTexto: "El masaje profundo destruye capilares frágiles y acelera la necrosis del tejido." }
+      ]},
+      // Aquí usamos contain=true para que la anatomía de la piel no se recorte
+      { type: 'split-img-contain', title: "📚 Definición Actualizada (LPP)", content: "<p>Se denomina <strong>Lesión por Presión (LPP)</strong>.</p><ul><li>Daño localizado en la piel y/o tejidos blandos subyacentes.</li><li>Ocurre por presión intensa y/o prolongada.</li><li>Generalmente sobre una prominencia ósea.</li><li>Se agrava por microclima inadecuado y comorbilidades.</li></ul>", image: "img/anatomia_piel.png" },
+      { type: 'split-img-contain', title: "⚙️ Fuerzas Mecánicas Destructivas", content: "<ul><li><strong>1. Presión directa:</strong> Fuerza perpendicular que colapsa vasos sanguíneos (isquemia).</li><li><strong>2. Fricción:</strong> Roce directo de la piel contra la sábana al moverse.</li><li><strong>3. Cizalla:</strong> Las capas internas se deslizan, rompiendo vasos profundos.</li></ul>", image: "img/fuerzas.png" },
+      
+      { type: 'split', title: "⚠️ Factores de Riesgo Clínico", content: "<div><span class='subtitulo'>Intrínsecos (Paciente)</span><ul><li>Inmovilidad y postración total.</li><li>Desnutrición e Hipoalbuminemia.</li><li>Edad avanzada (piel frágil).</li><li>Trastornos neurológicos sensitivos.</li></ul></div><div><span class='subtitulo'>Extrínsecos (Entorno)</span><ul><li>Humedad (Incontinencia, sudor).</li><li>Dispositivos médicos ajustados.</li><li>Técnicas de movilización incorrectas (arrastre en cama).</li></ul><div class='box-info text-center'><span style='color:var(--danger); font-weight:bold; font-size:2.4rem;'>¡La piel húmeda se rompe 5 veces más rápido!</span></div></div>" },
+      
+      // NUEVO: ESCALA DE NORTON (3 diapositivas)
+      { type: 'standard', title: "📊 Escala de Norton (Atención Básica)", content: "<p>Es otra herramienta fundamental para valorar el riesgo. Más simple que Braden, muy utilizada en geriatría y atención primaria. Evalúa 5 parámetros de 1 a 4 puntos:</p><div class='split'><div><ul><li><strong>1. Estado Físico:</strong> Bueno, regular, malo o muy malo.</li><li><strong>2. Estado Mental:</strong> Alerta, apático, confuso, estuporoso/comatoso.</li><li><strong>3. Actividad:</strong> Camina, camina con ayuda, silla de ruedas, encamado.</li></ul></div><div><ul><li><strong>4. Movilidad:</strong> Total, disminuida, muy limitada, inmóvil.</li><li><strong>5. Incontinencia:</strong> Ninguna, ocasional, urinaria o fecal, ambas (total).</li></ul></div></div><p style='text-align:center; color:var(--danger); font-weight:bold; margin-top:20px;'>A menor puntuación, MAYOR riesgo. Riesgo evidente ≤ 14 puntos.</p>" },
+      { type: 'standard', title: "💻 Ejercicio Norton: Caso Práctico", content: "<div class='box-info'><p><strong>Caso Clínico (Abuela Rosa):</strong><br>Paciente femenina de 82 años. Su estado físico general es <em>Malo</em> (2). Está <em>Confusa</em> (2) la mayor parte del tiempo. Se pasa el día <em>Sentada en una silla</em> (2) porque su movilidad es <em>Muy Limitada</em> (2). Presenta incontinencia <em>Urinaria y Fecal (Doble/Total)</em> (1).</p></div><p>Suma mentalmente los valores: 2 + 2 + 2 + 2 + 1 = <strong>9 Puntos</strong>.<br>Conclusión: Rosa tiene un riesgo <strong>MUY ALTO</strong> de desarrollar úlceras en el sacro y requiere uso inmediato de cojines antiescaras y cambios posturales.</p>" },
+      
+      // CALCULADORA NORTON
+      { type: 'norton', title: "🧮 Calculadora: Escala de Norton", content: "Selecciona los parámetros del paciente para ver el riesgo:" },
+
+      // ESCALA DE BRADEN
+      { type: 'standard', title: "📊 Escala de Braden (UCI / Alta Complejidad)", content: "<p>Herramienta predictiva de oro en el entorno hospitalario. Evalúa 6 parámetros:</p><ol><li><strong>Percepción Sensorial:</strong> ¿Siente la presión?</li><li><strong>Humedad:</strong> ¿Está seco o mojado?</li><li><strong>Actividad:</strong> ¿Camina, se sienta o está en cama?</li><li><strong>Movilidad:</strong> ¿Puede cambiar de postura solo?</li><li><strong>Nutrición:</strong> ¿Come su ración o requiere suplementos?</li><li><strong>Fricción y Cizalla:</strong> ¿Se resbala en la cama?</li></ol><p><em>Puntaje menor a 16 = Requiere protocolo de prevención.</em></p>" },
+      
+      { type: 'braden1', title: "💻 Ejercicio Braden (Parte 1)", content: "Paciente varón, 75 años. Sufrió un ACV. No siente la mitad del cuerpo. Usa pañal pero se filtra a menudo. Está en cama permanentemente." },
+      { type: 'braden2', title: "💻 Ejercicio Braden (Parte 2)", content: "El paciente no puede moverse solo. Come muy poco (la mitad). Requiere ayuda máxima para subirlo, rozando la sábana." },
+      
+      { type: 'split-img-contain', title: "📍 Zonas Anatómicas de Riesgo", content: "<p>Las LPP aparecen donde el hueso presiona la piel:</p><ul><li><strong>Supino:</strong> Occipital, omóplatos, codos, sacro, talones.</li><li><strong>Lateral:</strong> Oreja, hombro, trocánter mayor, cóndilos, maléolos.</li><li><strong>Prono:</strong> Frente, mamas, genitales, rodillas, dedos.</li></ul>", image: "img/zonas_riesgo.png" },
+      { type: 'quiz', title: "🧐 Quiz 1: Zonas de Riesgo", question: "Si colocas a un paciente en Decúbito Lateral Estricto, ¿cuál es la zona ósea con mayor riesgo inminente?", options: ["El sacro y el coxis", "El trocánter mayor (cadera) y los maléolos (tobillos)", "Los omóplatos y la zona lumbar"], correct: 1, explanation: "¡Correcto! En decúbito lateral, el peso recae directamente sobre el trocánter y los tobillos. El sacro sufre en decúbito supino." },
+
+      // ESTADIAJE
+      { type: 'standard', title: "🔍 NPIAP: Sistema de Estadiaje", content: "<p>El estadiaje evalúa la magnitud del daño anatómico.</p><ul><li>Se basa en la <strong>profundidad máxima visible</strong>.</li><li><strong>NO es evolutivo hacia atrás:</strong> Si un Estadio 3 cicatriza, se documenta: <em>'LPP Estadio 3 en fase de cicatrización'</em>.</li><li>No se puede clasificar una herida cubierta de tejido muerto.</li></ul>" },
+      { type: 'split-img', title: "🔴 Estadio 1: Eritema no blanqueable", content: "<ul><li>Piel <strong>completamente intacta</strong>.</li><li>Mancha roja que, al presionarla con el dedo, <strong>no se pone blanca</strong>.</li><li>Indica daño microvascular isquémico.</li><li><strong>Acción:</strong> Aliviar presión inmediatamente. No frotar.</li></ul>", image: "img/estadio_1.png" },
+      { type: 'split-img', title: "💧 Estadio 2: Úlcera parcial", content: "<ul><li>Pérdida de la epidermis y parte de la dermis.</li><li>Úlcera abierta, superficial, roja o rosada.</li><li>Incluye la <strong>ampolla intacta</strong> o rota.</li><li>NO hay grasa visible ni esfacelo amarillo.</li></ul>", image: "img/estadio_2.png" },
+      { type: 'split-img', title: "🥩 Estadio 3: Pérdida total de piel", content: "<ul><li>Llega al tejido celular subcutáneo.</li><li>Se ve la <strong>grasa amarilla</strong> en el fondo.</li><li>Puede haber esfacelo blando.</li><li>Pueden existir túneles o socavamientos debajo de la piel.</li><li><strong>NO</strong> se expone músculo ni hueso.</li></ul>", image: "img/estadio_3.png" },
+      { type: 'split-img', title: "🦴 Estadio 4: Pérdida total de tejidos", content: "<ul><li>Destrucción profunda masiva.</li><li><strong>Exposición directa de músculo, tendones o HUESO.</strong></li><li>Frecuentemente presenta necrosis dura.</li><li>Riesgo inminente de osteomielitis (infección del hueso).</li></ul>", image: "img/estadio_4.png" },
+      { type: 'split-img', title: "⬛ LPP No Clasificable", content: "<ul><li>Pérdida total del tejido, pero el fondo está <strong>oculto</strong>.</li><li>Cubierto por <strong>escara negra dura</strong> o esfacelo grueso.</li><li>Hasta no desbridar, no sabemos si es Estadio 3 o 4.</li><li><em>Ojo: La escara negra estable en talones NO se retira.</em></li></ul>", image: "img/inestadiable.png" },
+      { type: 'split-img', title: "🟣 Lesión Profunda de Tejidos", content: "<ul><li>Piel intacta o ampolla con sangre.</li><li>Color púrpura oscuro o violáceo.</li><li>Daño intenso en el músculo por presión cerca del hueso.</li><li>El daño viene <strong>de adentro hacia afuera</strong>. Evoluciona rápido.</li></ul>", image: "img/lpt_profunda.png" },
+      { type: 'split-img', title: "😷 LPP por Dispositivos Médicos", content: "<ul><li>Provocadas por dispositivos diagnósticos/terapéuticos.</li><li>La lesión toma la <strong>forma exacta del dispositivo</strong>.</li><li>Ejemplos: Nariz (mascarilla), Orejas (cánula), Talones (férulas).</li><li>Prevención: retirar y revisar la piel bajo el dispositivo 2 veces por turno.</li></ul>", image: "img/dispositivos.png" },
+      { type: 'quiz', title: "🧐 Quiz 2: Estadiaje Avanzado", question: "Ves una herida cubierta de tejido amarillo blando, pero en el centro sobresale un tendón blanco y duro. ¿Qué estadio es?", options: ["Estadio 3, porque hay tejido amarillo (esfacelo)", "Estadio 4, porque hay tendón expuesto", "No clasificable, porque el esfacelo tapa el fondo"], correct: 1, explanation: "¡Estadio 4! La visualización de un tendón, músculo o hueso convierte automáticamente a la lesión en Estadio 4, sin importar el resto del tejido." },
+      { type: 'standard', title: "🎥 Repaso Audiovisual", content: "<div style='text-align:center;'>"+safeVid('video/video_estadiaje.mp4')+"</div>" },
+
+      // PREVENCIÓN Y TRATAMIENTO
+      { type: 'standard', title: "🛡️ Prevención Integral", content: "<ul><li><strong>Reposicionamiento:</strong> Reloj postural cada 2 a 4 horas. Minimizar tiempo a 30° en semi-Fowler (riesgo de cizalla en sacro).</li><li><strong>Superficies:</strong> Uso de colchones de aire dinámico alternante.</li><li><strong>Cuidados de Piel:</strong> Jabón de pH neutro. Secado por toques. Aplicar cremas con óxido de zinc solo como barrera contra heces/orina.</li></ul>" },
+      { type: 'standard', title: "🥗 El Rol de la Nutrición", content: "<ul><li><strong>Proteínas:</strong> Para crear colágeno y angiogénesis. 1.2 a 1.5 g/kg/día.</li><li><strong>Vitamina C y Zinc:</strong> Para la epitelización y resistencia de la nueva cicatriz.</li><li><strong>Hidratación:</strong> Piel seca = piel frágil.</li><li><strong>Acción de enfermería:</strong> Solicitar evaluación nutricional al ingreso del paciente.</li></ul>" },
+      { type: 'standard', title: "💊 Manejo del Dolor (Esencial)", content: "<ul><li>Curar heridas crónicas es un procedimiento doloroso y estresante para el paciente.</li><li><strong>Valorar dolor:</strong> Usar Escala EVA/ALICIA antes del procedimiento.</li><li><strong>Analgesia anticipada:</strong> Administrar analgesia 30 a 45 minutos ANTES de curar.</li><li><strong>Temperatura:</strong> Usar suero fisiológico tibio. El suero frío causa dolor intenso y detiene la mitosis celular (cicatrización) por hasta 4 horas.</li></ul>" },
+      { type: 'split-img', title: "🧰 El Carro de Curaciones", content: "<p>Elementos esenciales:</p><ul><li>Suero fisiológico 0.9% y jeringas de 20cc con aguja/catéter.</li><li>Instrumental estéril (pinza, tijera, bisturí).</li><li>Guantes limpios (para destapar) y estériles (para curar).</li><li>Apósitos primarios (activos) y secundarios (cobertura).</li><li>Bolsas rojas de biocontaminados.</li></ul>", image: "img/bandeja_curacion.png" },
+      
+      { type: 'flip', title: "🔄 Principio de Curación", cards: [
+        { front: "Concepto Antiguo: HERIDA SECA", backTitulo: "OBSOLETO ❌", backTexto: "Dejar secar y hacer costra al aire retrasa la migración celular, aumenta el dolor y empeora la cicatriz final." },
+        { front: "Concepto Actual: CURACIÓN HÚMEDA", backTitulo: "ESTÁNDAR DE ORO ✅", backTexto: "Las células epiteliales 'nadan'. Un medio húmedo controlado acelera el cierre de la herida." }
+      ]},
+      { type: 'standard', title: "⏱️ Esquema T.I.M.E.", content: "<p>Valoración sistemática del lecho de la herida:</p><div class='box-info'><ul><li><strong>T (Tejido):</strong> Control del tejido muerto (Desbridamiento de necrosis).</li><li><strong>I (Infección):</strong> Control de carga bacteriana. ¿Hay mal olor, aumento de exudado o dolor agudo?</li><li><strong>M (Humedad/Moisture):</strong> Control del exudado. Si está muy seca se hidrata (hidrogel); si supura mucho se absorbe (alginato).</li><li><strong>E (Bordes/Edges):</strong> Cuidar que los bordes avancen y no se maceren (pongan blancos).</li></ul></div>" },
+
+      { type: 'standard', title: "✂️ Fundamentos del Desbridamiento", content: "<p><strong>¿Qué es y por qué se hace?</strong><br>Es la remoción del tejido desvitalizado (esfacelo amarillo o escara negra).<br>Se hace porque el tejido muerto: <br>1. Alimenta a las bacterias y fomenta infecciones.<br>2. Impide evaluar la profundidad real (Estadio).<br>3. Actúa como barrera física que frena el cierre de la piel sana.</p><p><strong>¿Cuándo NO hacerlo?</strong><br>Las escaras secas, duras y estables en los <em>talones</em> o extremidades isquémicas NUNCA se deben ablandar ni cortar, actúan como 'parche biológico natural'.</p>" },
+      { type: 'split', title: "Tipos de Desbridamiento (Práctica)", content: "<div><span class='subtitulo'>Clínico Avanzado</span><ul><li><strong>Quirúrgico/Cortante:</strong> Usando bisturí o tijeras estériles. Requiere competencia avanzada. Retira tejido rápido pero tiene riesgo de sangrado.</li><li><strong>Autolítico:</strong> Se aplican hidrogeles (humedad) tapados con apósito oclusivo para que las propias enzimas del cuerpo derritan la costra en días. Lento, pero indoloro.</li></ul></div><div><span class='subtitulo'>Tópico y Mecánico</span><ul><li><strong>Enzimático:</strong> Aplicación directa de pomadas comerciales (ej. Colagenasa) que disuelven las proteínas del tejido muerto.</li><li><strong>Mecánico:</strong> Frotar con gasa agresivamente. <em>Hoy está contraindicado</em> porque arranca también el tejido rojo sano que intenta crecer.</li></ul></div>" },
+      
+      { type: 'standard', title: "🚿 Limpieza e Irrigación: La Técnica", content: "<ol><li>Retirar apósito viejo usando guantes limpios (humedecer la cinta adherida si es necesario).</li><li>Lavar manos y calzar guantes limpios o estériles según el caso.</li><li>Llenar jeringa de 20cc (con aguja o catéter grueso) y aplicar chorro continuo a unos 10-15 cm de distancia.</li><li><strong>Presión de lavado segura:</strong> La fuerza de la jeringa es suficiente para barrer bacterias superficiales, pero suave para no romper el tejido de granulación (tejido rojo brillante y sano).</li><li>Secar <strong>solamente</strong> la piel perilesional (bordes sanos) con toques de gasa seca. NO frotar el fondo.</li></ol>" },
+      
+      { type: 'quiz', title: "🧐 Quiz 3: Limpieza Local", question: "¿Qué solución usarías diariamente para limpiar una herida roja y limpia?", options: ["Povidona Yodada (Betadine)", "Agua Oxigenada", "Ninguna, solo Suero Fisiológico al 0.9%"], correct: 2, explanation: "¡Excelente! Los antisépticos (yodo, agua oxigenada) son CITOTÓXICOS y destruyen las células nuevas. Solo se usan temporalmente en heridas altamente infectadas." },
+      { type: 'split-img', title: "🧩 Apósitos Avanzados", content: "<ul><li><strong>Hidrogel:</strong> Aporta humedad a escaras duras y secas.</li><li><strong>Espumas (Poliuretano):</strong> Absorben líquido y amortiguan presión extra.</li><li><strong>Alginatos (Algas marinas):</strong> Para heridas que sangran mucho o supuran en exceso (se vuelven gel).</li><li><strong>Plata / Miel Médica:</strong> Apósitos antimicrobianos para infección local.</li></ul>", image: "img/tipos_apositos.png" },
+      { type: 'standard', title: "📝 Cierre y Documentación", content: "<ul><li>Antes de colocar la cinta de fijación, proteger la piel sana perilesional con película barrera protectora (spray/hisopo sin alcohol).</li><li><strong>Anotar en historia clínica (Nota de Enfermería):</strong><ul><li>Fecha, hora, localización anatómica y estadio.</li><li>Medidas (largo, ancho, profundidad) y si hay cavernas.</li><li>Tipo de tejido visible (% granulación roja, % esfacelo, % necrosis).</li><li>Exudado (cantidad, color y olor).</li><li>Apósitos colocados y tolerancia al procedimiento.</li></ul></li></ul>" },
+      { type: 'standard', title: "🎥 Técnica de Curación Demostrativa", content: "<div style='text-align:center;'>"+safeVid('video/video_curacion.mp4')+"</div>" },
+
+      // TÉCNICAS EXPLICADAS
+      { type: 'split', title: "Técnica Limpia vs. Estéril", content: "<div><span class='subtitulo'>Técnica Limpia</span><ul><li>Uso de guantes de caja no estériles.</li><li><strong>Objetivo:</strong> Reducir la flora bacteriana transitoria.</li><li><strong>¿Cuándo usarla?</strong><br>En LPP crónicas, atención domiciliaria, o lesiones superficiales que no exponen estructuras profundas.</li></ul></div><div><span class='subtitulo'>Técnica Estéril (Asepsia)</span><ul><li>Uso de guantes quirúrgicos empacados y campos estériles.</li><li><strong>Objetivo:</strong> Ausencia total de microorganismos vivos.</li><li><strong>¿Cuándo usarla?</strong><br>Hospitales, pacientes inmunodeprimidos, <strong>LPP Estadio 4</strong> (hueso expuesto), heridas post-quirúrgicas y sondajes.</li></ul></div>" },
+      
+      { type: 'split', title: "🔬 ¿En qué consiste cada procedimiento?", content: "<div><span class='subtitulo'>Procedimiento Limpio</span><p>El enfermero lava sus manos y se pone guantes de caja limpios. Todo el material de la bandeja está limpio y se manipula de forma normal.</p><p>Si tocas la sábana, no pasa nada grave, pero intentas no tocar directamente el centro de la herida con el guante (usas pinzas).</p></div><div><span class='subtitulo'>Procedimiento Estéril</span><p>El enfermero abre campos verdes estériles en la mesa y se pone guantes empaquetados usando técnica sin contacto.</p><p>A partir de ese momento, <strong>sus manos solo pueden tocar material dentro del campo estéril</strong>. Si toca la cama, su pijama o la piel sana del paciente, el guante se contamina y debe ser cambiado.</p></div>" },
+      
+      { type: 'standard', title: "🧤 Reglas de Oro de la Esterilidad", content: "<div class='box-info'><ol><li><strong>Lo estéril solo toca lo estéril.</strong> (Material estéril tocado por algo limpio se considera contaminado).</li><li>Ante cualquier duda razonable, asume que el guante se contaminó y cámbialo.</li><li>Mantén las manos estériles siempre a la vista, por encima de la cintura y debajo del mentón.</li><li>Nunca des la espalda al campo estéril (no sabes qué cayó encima).</li><li>No cruces los brazos desnudos sobre una mesa estéril.</li></ol></div>" },
+      { type: 'standard', title: "✋ Preparación para el Calzado Estéril", content: "<ul><li>Lavar la mesa de procedimientos de forma concurrente y secar.</li><li>Retirar relojes, anillos y pulseras de manos y muñecas.</li><li>Lavado clínico estricto de manos (clorhexidina o jabón antiséptico).</li><li>Verificar talla correcta del guante (si es muy grande te enredas, si es muy chico se rompe).</li><li>Chequear integridad del sobre externo y fecha de caducidad.</li></ul>" },
+      
+      { type: 'split-img', title: "🧤 Abriendo el Paquete de Guantes", content: "<ul><li>Abrir sobre externo pelando las pestañas hacia atrás, sin tocar el interior.</li><li>Dejar caer paquete interno de papel sobre la mesa limpia.</li><li>Abrir el papel interno como si fuera un libro, tocando <strong>solo</strong> los bordes doblados externos.</li><li>Quedarán expuestos ambos guantes de frente, listos para calzar.</li></ul>", image: "img/paquete_guantes.png" },
+      { type: 'standard', title: "🧤 Paso 1: Primera Mano (Dominante)", content: "<ol><li>Con tu mano izquierda desnuda, toma el guante derecho pellizcando la <strong>parte INTERNA</strong> del puño doblado. (Esa zona estará en contacto con tu piel).</li><li>Levanta el guante separándolo de la mesa. Retrocede un paso.</li><li>Introduce la mano derecha estirando los dedos.</li><li>Deja el puño doblado en la muñeca. ¡No intentes acomodarlo usando la mano izquierda desnuda!</li></ol>" },
+      { type: 'standard', title: "🧤 Paso 2: Segunda Mano (No Dominante)", content: "<ol><li>Tu mano derecha ya es <strong>estéril</strong>.</li><li>Introduce los 4 dedos de la mano derecha enguantada por <strong>DEBAJO del doblez</strong> del guante izquierdo (estas tocando la parte externa del guante, estéril con estéril).</li><li>Levanta el guante. Mantén el pulgar derecho levantado para no rozar tu piel desnuda.</li><li>Introduce la mano izquierda.</li><li>Ahora sí, con ambas manos estériles, acomoda los dedos entrelazándolos.</li></ol>" },
+      { type: 'standard', title: "🎥 Video Práctico: Calzado de Guantes", content: "<div style='text-align:center;'>"+safeVid('video/video_guantes.mp4')+"</div>" },
+      { type: 'quiz', title: "🧐 Quiz Final: Asepsia Quirúrgica", question: "Ya tienes los guantes estériles puestos y estás en medio del desbridamiento. El paciente tose y se le cae la cánula nasal. ¿Qué haces?", options: ["Se la acomodo rápido con cuidado y continúo la curación estéril.", "Me quito un guante estéril, la acomodo, y sigo con una sola mano estéril.", "No la toco. Pido a un colega que se la coloque, o abandono la esterilidad, lo asisto y abro guantes nuevos."], correct: 2, explanation: "¡Excelente! Una vez enguantado estéril, tus manos están bloqueadas para tocar el entorno. Si tocas la cánula o la piel de la cara, te contaminas automáticamente." },
+      { type: 'title', title: "¡Teoría Completada Exitosamente!", content: "<h2>Laboratorio de Simulación</h2><p style='font-size:2.8rem;'>Pasaremos a las estaciones prácticas para trabajar sobre:</p><ul style='font-size:2.5rem; text-align:left; display:inline-block; margin-top:15px;'><li>Casos Clínicos: Cálculo de Braden y Estadiaje.</li><li>Simulación T.I.M.E: Práctica de lavado con jeringa y desbridamiento.</li><li>Taller de Asepsia: Calzado de guantes estériles bajo observación.</li></ul>" }
+    ];
+
+    let currentSlide = 0;
+    const slideArea = document.getElementById('slide-area');
+    const progressBar = document.getElementById('progress-bar');
+    const counter = document.getElementById('counter');
+
+    let bradenScores = { sens:0, hum:0, act:0, mov:0, nut:0, roc:0 };
+    let nortonScores = { fis:0, men:0, act:0, mov:0, inc:0 };
+
+    function setBraden(cat, val, btnElement) {
+      bradenScores[cat] = val;
+      const btns = btnElement.parentElement.querySelectorAll('.b-btn');
+      btns.forEach(b => b.classList.remove('active'));
+      btnElement.classList.add('active');
+      
+      if(currentSlide === 11 && !Object.values(bradenScores).includes(0)) { calculateBradenTotal(); }
+    }
+
+    function setNorton(cat, val, btnElement) {
+      nortonScores[cat] = val;
+      const btns = btnElement.parentElement.querySelectorAll('.b-btn');
+      btns.forEach(b => b.classList.remove('active'));
+      btnElement.classList.add('active');
+      
+      if(!Object.values(nortonScores).includes(0)) { calculateNortonTotal(); }
+    }
+
+    function calculateBradenTotal() {
+      const total = Object.values(bradenScores).reduce((a,b)=>a+b, 0);
+      const resDiv = document.getElementById('braden-result');
+      if(!resDiv) return;
+      
+      let text = `PUNTAJE BRADEN: ${total} - `;
+      if(total <= 12) { text += "ALTO RIESGO"; resDiv.style.background = "var(--danger)"; }
+      else if(total <= 14) { text += "RIESGO MODERADO"; resDiv.style.background = "var(--warning)"; }
+      else if(total <= 16) { text += "BAJO RIESGO"; resDiv.style.background = "#FBC02D"; resDiv.style.color = "#000"; }
+      else { text += "SIN RIESGO"; resDiv.style.background = "var(--success)"; resDiv.style.color = "#fff"; }
+      resDiv.innerHTML = text;
+    }
+
+    function calculateNortonTotal() {
+      const total = Object.values(nortonScores).reduce((a,b)=>a+b, 0);
+      const resDiv = document.getElementById('norton-result');
+      if(!resDiv) return;
+      
+      let text = `PUNTAJE NORTON: ${total} - `;
+      if(total <= 12) { text += "RIESGO MUY ALTO"; resDiv.style.background = "var(--danger)"; }
+      else if(total <= 14) { text += "RIESGO EVIDENTE/ALTO"; resDiv.style.background = "var(--warning)"; }
+      else { text += "RIESGO MÍNIMO/NULO"; resDiv.style.background = "var(--success)"; resDiv.style.color = "#fff"; }
+      resDiv.innerHTML = text;
+    }
+
+    function renderSlide(index) {
+      slideArea.innerHTML = '';
+      const slide = slidesData[index];
+      const div = document.createElement('div');
+      div.className = 'slide active';
+
+      if (slide.type === 'title') {
+        div.innerHTML = `<div style="text-align:center; height:100%; display:flex; flex-direction:column; justify-content:center;">${slide.content}</div>`;
+      } 
+      else if (slide.type === 'standard') {
+        div.innerHTML = `<h2>${slide.title}</h2><div style="flex:1; display:flex; flex-direction:column; justify-content:flex-start;">${slide.content}</div>`;
+      }
+      else if (slide.type === 'split') {
+        div.innerHTML = `<h2>${slide.title}</h2><div class="split">${slide.content}</div>`;
+      }
+      else if (slide.type === 'split-img') {
+        div.innerHTML = `<h2>${slide.title}</h2><div class="split-img"><div>${slide.content}</div>${safeImg(slide.image, slide.title)}</div>`;
+      }
+      else if (slide.type === 'split-img-contain') {
+        div.innerHTML = `<h2>${slide.title}</h2><div class="split-img"><div>${slide.content}</div>${safeImg(slide.image, slide.title, true)}</div>`;
+      }
+      else if (slide.type === 'braden1') {
+        div.innerHTML = `<h2>${slide.title}</h2><p style="font-size:2.2rem; color:var(--secondary); background:#e0f2f1; padding:15px; border-radius:10px; margin-bottom:15px;"><strong>Caso:</strong> ${slide.content}</p>
+          <div class="braden-container">
+            <div class="braden-row"><p>1. Percepción Sensorial</p><div class="braden-btns">
+              <button class="b-btn ${bradenScores.sens===1?'active':''}" onclick="setBraden('sens',1,this)">1. Comp. Limitada</button><button class="b-btn ${bradenScores.sens===2?'active':''}" onclick="setBraden('sens',2,this)">2. Muy Limitada</button><button class="b-btn ${bradenScores.sens===3?'active':''}" onclick="setBraden('sens',3,this)">3. Ligeramente Limitada</button><button class="b-btn ${bradenScores.sens===4?'active':''}" onclick="setBraden('sens',4,this)">4. Sin Limitación</button>
+            </div></div>
+            <div class="braden-row"><p>2. Humedad</p><div class="braden-btns">
+              <button class="b-btn ${bradenScores.hum===1?'active':''}" onclick="setBraden('hum',1,this)">1. Constante</button><button class="b-btn ${bradenScores.hum===2?'active':''}" onclick="setBraden('hum',2,this)">2. A menudo</button><button class="b-btn ${bradenScores.hum===3?'active':''}" onclick="setBraden('hum',3,this)">3. A veces</button><button class="b-btn ${bradenScores.hum===4?'active':''}" onclick="setBraden('hum',4,this)">4. Rara vez</button>
+            </div></div>
+            <div class="braden-row"><p>3. Actividad</p><div class="braden-btns">
+              <button class="b-btn ${bradenScores.act===1?'active':''}" onclick="setBraden('act',1,this)">1. Encamado</button><button class="b-btn ${bradenScores.act===2?'active':''}" onclick="setBraden('act',2,this)">2. En silla</button><button class="b-btn ${bradenScores.act===3?'active':''}" onclick="setBraden('act',3,this)">3. Camina ocasional</button><button class="b-btn ${bradenScores.act===4?'active':''}" onclick="setBraden('act',4,this)">4. Camina frec.</button>
+            </div></div>
+          </div>`;
+      }
+      else if (slide.type === 'braden2') {
+        div.innerHTML = `<h2>${slide.title}</h2><p style="font-size:2.2rem; color:var(--secondary); background:#e0f2f1; padding:15px; border-radius:10px; margin-bottom:15px;"><strong>Caso:</strong> ${slide.content}</p>
+          <div class="braden-container">
+            <div class="braden-row"><p>4. Movilidad</p><div class="braden-btns">
+              <button class="b-btn ${bradenScores.mov===1?'active':''}" onclick="setBraden('mov',1,this)">1. Inmóvil</button><button class="b-btn ${bradenScores.mov===2?'active':''}" onclick="setBraden('mov',2,this)">2. Muy limitada</button><button class="b-btn ${bradenScores.mov===3?'active':''}" onclick="setBraden('mov',3,this)">3. Lig. limitada</button><button class="b-btn ${bradenScores.mov===4?'active':''}" onclick="setBraden('mov',4,this)">4. Sin limitación</button>
+            </div></div>
+            <div class="braden-row"><p>5. Nutrición</p><div class="braden-btns">
+              <button class="b-btn ${bradenScores.nut===1?'active':''}" onclick="setBraden('nut',1,this)">1. Muy pobre</button><button class="b-btn ${bradenScores.nut===2?'active':''}" onclick="setBraden('nut',2,this)">2. Prob. inadecuada</button><button class="b-btn ${bradenScores.nut===3?'active':''}" onclick="setBraden('nut',3,this)">3. Adecuada</button><button class="b-btn ${bradenScores.nut===4?'active':''}" onclick="setBraden('nut',4,this)">4. Excelente</button>
+            </div></div>
+            <div class="braden-row"><p>6. Fricción y Cizalla</p><div class="braden-btns">
+              <button class="b-btn ${bradenScores.roc===1?'active':''}" onclick="setBraden('roc',1,this)">1. Problema evidente</button><button class="b-btn ${bradenScores.roc===2?'active':''}" onclick="setBraden('roc',2,this)">2. Problema potencial</button><button class="b-btn ${bradenScores.roc===3?'active':''}" onclick="setBraden('roc',3,this)">3. Sin problema</button>
+            </div></div>
+          </div>
+          <div id="braden-result">Revisa ambas diapositivas para calcular...</div>`;
+          
+          if(!Object.values(bradenScores).includes(0)){ setTimeout(calculateBradenTotal, 100); }
+      }
+      else if (slide.type === 'norton') {
+        div.innerHTML = `<h2>${slide.title}</h2>
+          <div class="braden-container" style="gap:10px;">
+            <div class="braden-row"><p>1. Estado Físico</p><div class="braden-btns">
+              <button class="b-btn ${nortonScores.fis===1?'active':''}" onclick="setNorton('fis',1,this)">1. Muy malo</button><button class="b-btn ${nortonScores.fis===2?'active':''}" onclick="setNorton('fis',2,this)">2. Malo</button><button class="b-btn ${nortonScores.fis===3?'active':''}" onclick="setNorton('fis',3,this)">3. Regular</button><button class="b-btn ${nortonScores.fis===4?'active':''}" onclick="setNorton('fis',4,this)">4. Bueno</button>
+            </div></div>
+            <div class="braden-row"><p>2. Estado Mental</p><div class="braden-btns">
+              <button class="b-btn ${nortonScores.men===1?'active':''}" onclick="setNorton('men',1,this)">1. Comatoso</button><button class="b-btn ${nortonScores.men===2?'active':''}" onclick="setNorton('men',2,this)">2. Confuso</button><button class="b-btn ${nortonScores.men===3?'active':''}" onclick="setNorton('men',3,this)">3. Apático</button><button class="b-btn ${nortonScores.men===4?'active':''}" onclick="setNorton('men',4,this)">4. Alerta</button>
+            </div></div>
+            <div class="braden-row"><p>3. Actividad</p><div class="braden-btns">
+              <button class="b-btn ${nortonScores.act===1?'active':''}" onclick="setNorton('act',1,this)">1. Encamado</button><button class="b-btn ${nortonScores.act===2?'active':''}" onclick="setNorton('act',2,this)">2. Silla</button><button class="b-btn ${nortonScores.act===3?'active':''}" onclick="setNorton('act',3,this)">3. Con ayuda</button><button class="b-btn ${nortonScores.act===4?'active':''}" onclick="setNorton('act',4,this)">4. Camina</button>
+            </div></div>
+            <div class="braden-row"><p>4. Movilidad</p><div class="braden-btns">
+              <button class="b-btn ${nortonScores.mov===1?'active':''}" onclick="setNorton('mov',1,this)">1. Inmóvil</button><button class="b-btn ${nortonScores.mov===2?'active':''}" onclick="setNorton('mov',2,this)">2. Muy limitada</button><button class="b-btn ${nortonScores.mov===3?'active':''}" onclick="setNorton('mov',3,this)">3. Disminuida</button><button class="b-btn ${nortonScores.mov===4?'active':''}" onclick="setNorton('mov',4,this)">4. Total</button>
+            </div></div>
+            <div class="braden-row"><p>5. Incontinencia</p><div class="braden-btns">
+              <button class="b-btn ${nortonScores.inc===1?'active':''}" onclick="setNorton('inc',1,this)">1. Doble</button><button class="b-btn ${nortonScores.inc===2?'active':''}" onclick="setNorton('inc',2,this)">2. Urin. / Fecal</button><button class="b-btn ${nortonScores.inc===3?'active':''}" onclick="setNorton('inc',3,this)">3. Ocasional</button><button class="b-btn ${nortonScores.inc===4?'active':''}" onclick="setNorton('inc',4,this)">4. Ninguna</button>
+            </div></div>
+          </div>
+          <div id="norton-result" style="font-size:2.8rem; text-align:center; font-weight:bold; padding:15px; border-radius:15px; color:white; background:#9e9e9e; margin-top:5px;">Selecciona todas las opciones</div>`;
+          
+          if(!Object.values(nortonScores).includes(0)){ setTimeout(calculateNortonTotal, 100); }
+      }
+      else if (slide.type === 'quiz') {
+        let optionsHTML = slide.options.map((opt, i) => 
+          `<button class="quiz-btn" onclick="checkAnswer(this, ${i}, ${slide.correct}, '${slide.explanation.replace(/'/g, "\\'")}')">${opt}</button>`
+        ).join('');
+        div.innerHTML = `<h2>${slide.title}</h2><p style="font-size:3.5rem; text-align:center; color:var(--text); font-weight:800; margin: 30px 0;">${slide.question}</p><div class="quiz-options">${optionsHTML}</div><div id="feedback" class="feedback"></div>`;
+      }
+      else if (slide.type === 'flip') {
+        let cardsHTML = slide.cards.map(card => `
+          <div class="flip-card" onclick="this.classList.toggle('flipped')">
+            <div class="flip-card-inner">
+              <div class="flip-card-front"><h3>${card.front}</h3></div>
+              <div class="flip-card-back"><h3>${card.backTitulo}</h3><p>${card.backTexto}</p></div>
+            </div>
+          </div>
+        `).join('');
+        div.innerHTML = `<h2>${slide.title}</h2><div class="cards-container">${cardsHTML}</div>`;
+      }
+
+      slideArea.appendChild(div);
+      progressBar.style.width = ((index + 1) / slidesData.length) * 100 + '%';
+      counter.innerText = `${index + 1} / ${slidesData.length}`;
+    }
+
+    window.checkAnswer = function(btn, selected, correct, explanation) {
+      const parent = btn.parentElement;
+      const buttons = parent.querySelectorAll('.quiz-btn');
+      buttons.forEach(b => b.disabled = true);
+      
+      if (selected === correct) { btn.classList.add('correct'); } 
+      else { btn.classList.add('wrong'); buttons[correct].classList.add('correct'); }
+      document.getElementById('feedback').innerHTML = explanation;
+    };
+
+    window.nextSlide = function() { if (currentSlide < slidesData.length - 1) { currentSlide++; renderSlide(currentSlide); } };
+    window.prevSlide = function() { if (currentSlide > 0) { currentSlide--; renderSlide(currentSlide); } };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    renderSlide(currentSlide);
+  </script>
+</body>
+</html>
